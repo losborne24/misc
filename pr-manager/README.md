@@ -157,6 +157,10 @@ who can rewrite your local files.
 
 ## Keyboard Maestro / Hyperkey (macOS)
 
+**Free alternative:** the built-in macOS Shortcuts app can run all four actions.
+See [macos/README.md](macos/README.md) for the shortcut generator and import steps;
+Keyboard Maestro is optional.
+
 Configure Hyperkey to emit your Hyper modifiers (commonly Control+Option+Shift+
 Command), then create four Keyboard Maestro macros. No integration service is
 needed.
