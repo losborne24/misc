@@ -1,0 +1,19 @@
+workspace_root: ~/pr-workspaces
+
+repositories:
+  Treasury-UI:
+    path: ~/projects/Treasury-UI
+    github: tradingtechnologies/Treasury-UI
+  Backend:
+    path: ~/projects/Backend
+    github: tradingtechnologies/Backend
+  OG-UI:
+    path: ~/projects/OG-UI
+    github: tradingtechnologies/OG-UI
+
+# Strings are split into arguments, never executed through a shell.
+# Lists also work, e.g. vscode: [code, --new-window]
+ides:
+  vscode: code
+  intellij: idea
+  opencode: opencode
