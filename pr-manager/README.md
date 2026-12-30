@@ -9,7 +9,8 @@ VS Code, IntelliJ IDEA and OpenCode. No background service or browser extension.
 - Existing **primary, non-bare** local clones of your configured repositories.
 - GitHub authentication: run `gh auth login`. For private HTTPS repositories,
   run `gh auth setup-git` yourself if Git cannot authenticate. The manager never
-  changes Git configuration.
+  changes global Git configuration. It records only the GitHub PR association on
+  its own dedicated local PR branches.
 - IDE launchers on `PATH`: `code`, `idea`, and/or `opencode`.
 
 From this directory:
@@ -89,6 +90,18 @@ pr clean --repo Treasury-UI --dry-run
 The primary clone's checked-out branch and working files are never changed.
 Opening merged or closed PRs is supported while GitHub still exposes the PR ref.
 
+Every open also binds the managed `pr/N` branch to its GitHub PR using the
+GitHub Pull Requests extension's native local Git metadata:
+`branch.pr/N.github-pr-owner-number = owner#repository#N`. Existing worktrees are
+rebound too, including those with uncommitted files; this changes no files or
+upstreams. Switched/detached branches and locked worktrees are left alone. If the
+metadata cannot be written, the tool warns and still opens the workspace.
+
+Install VS Code's **GitHub Pull Requests** extension and sign in inside VS Code
+to use its PR review sidebar. The binding lets the extension identify the PR;
+it does not install the extension or sign you in. The same
+metadata is harmless when opening the workspace in IntelliJ or OpenCode.
+
 On reuse:
 
 - Modified, staged, or untracked files: preserve everything and skip updating.
@@ -154,6 +167,23 @@ who can rewrite your local files.
   `intellij: [open, -a, IntelliJ IDEA]` also accepts the workspace path.
 - **OpenCode:** install its CLI; it runs interactively with the workspace as its
   current directory. Use a terminal, not a background shell action.
+
+On **macOS**, after launching VS Code or IntelliJ, `pr open` also selects the PR
+sidebar using the IDE's menus: **GitHub Pull Request** in VS Code, **Pull Requests**
+in IntelliJ. IntelliJ's bundled GitHub plugin must be enabled and signed in; its
+tool window shows the repository's PRs (the VS Code branch association is not
+an IntelliJ-specific PR-detail link).
+
+The app running `pr` (normally **Terminal** for the Hyperkey shortcuts) needs
+**System Settings → Privacy & Security → Accessibility** permission for this
+menu automation. OpenCode's Accessibility permission does not grant Terminal
+the same permission. The helper waits up to 30 seconds for a window matching the
+workspace directory name; ambiguous windows or missing permission/plugin/menu
+produce a warning, without closing the IDE or changing files. It uses the
+standard English menus and default workspace window titles; custom launchers,
+remote desktops or renamed windows may require selecting the view manually.
+No checkout command is sent to either IDE. Other platforms and OpenCode keep
+their existing launch behavior without sidebar automation.
 
 ## Keyboard Maestro / Hyperkey (macOS)
 

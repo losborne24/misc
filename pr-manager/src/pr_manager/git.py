@@ -1,4 +1,4 @@
-"""Small, shell-free Git operations. No repository configuration is changed."""
+"""Small, shell-free Git operations. No global configuration is changed."""
 
 from pathlib import Path
 import shutil

@@ -178,6 +178,18 @@ class Workspaces:
             )
         return result
 
+    def _bind_pr(self, entry: Entry, git: Git) -> None:
+        # This is the GitHub Pull Requests extension's native branch metadata.
+        # Only our dedicated branch is configured; files and upstreams are untouched.
+        try:
+            git.call(
+                "config", "--local", "--replace-all",
+                f"branch.{entry.branch}.github-pr-owner-number",
+                f"{entry.github.replace('/', '#')}#{entry.number}",
+            )
+        except ManagerError as exc:
+            self.report(f"Warning: could not bind {entry.branch} to its GitHub PR: {exc}")
+
     def open(self, repo: Repository, pr: PullRequest) -> Path:
         entry = self.store.find(repo, pr.number)
         if entry is None:
@@ -199,6 +211,8 @@ class Workspaces:
         self.store.save()
         self.report(f"{repo.name}#{pr.number}: {pr.title} [{pr.state}] ({pr.head} -> {pr.base})")
         if status.exists:
+            if status.branch_matches and not status.locked:
+                self._bind_pr(entry, git)
             if status.dirty or not status.branch_matches or status.locked:
                 reason = "uncommitted changes" if status.dirty else "a different branch or a worktree lock"
                 self.report(f"Preserving existing workspace ({reason}); no fetch/update performed.")
@@ -228,6 +242,7 @@ class Workspaces:
                 self.report(f"Warning: recovered branch preserved without updating: {exc}")
         else:
             git.call("worktree", "add", "-b", entry.branch, str(path), entry.ref)
+        self._bind_pr(entry, git)
         return path
 
     def remove(self, entry: Entry, *, allow_data_loss: bool = False) -> None:

@@ -80,6 +80,12 @@ With a GitHub PR active in Chrome, press the appropriate open hotkey. Terminal
 runs the manager, which retrieves Chrome's active tab URL and launches the IDE.
 The same workspace is reused across IDEs.
 
+After opening VS Code or IntelliJ, the manager also selects its PR sidebar.
+Grant **Terminal** Accessibility permission in System Settings → Privacy &
+Security → Accessibility for this menu automation. Without it, the IDE still
+opens and the manager prints a warning. This is separate from the Automation
+permissions for controlling Chrome and Terminal.
+
 Hyper + D opens **interactive Terminal** for `pr clean --all`. Review the summary
 and type `yes`; if local data exists, also type `DELETE`. The shortcut never
 confirms deletion for you.

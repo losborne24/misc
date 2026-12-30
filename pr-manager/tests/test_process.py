@@ -20,6 +20,11 @@ def test_installed_cli_end_to_end(env, tmp_path, monkeypatch):
     })
     gh.write_text(f"#!{sys.executable}\nprint({payload!r})\n")
     gh.chmod(0o755)
+    # The real sidebar selector is macOS UI automation. Keep this process-level
+    # test offline and isolated from the user's running IDEs.
+    osascript = launchers / "osascript"
+    osascript.write_text("#!/bin/sh\nexit 0\n")
+    osascript.chmod(0o755)
     monkeypatch.setenv("PATH", f"{launchers}{os.pathsep}{os.environ['PATH']}")
     # Rewrite just this test process's fetch URL to a local repo. No config writes.
     monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
@@ -38,9 +43,12 @@ def test_installed_cli_end_to_end(env, tmp_path, monkeypatch):
     assert "Opening" in invoke("open", "https://github.com/org/ui/pull/12")
     path = env.config.workspace_root / "UI/12"
     assert Git(path).call("branch", "--show-current") == "pr/12"
+    assert Git(path).call("config", "--local", "--get", "branch.pr/12.github-pr-owner-number") == "org#ui#12"
+    Git(path).call("config", "--local", "--unset-all", "branch.pr/12.github-pr-owner-number")
     latest = env.commit()
     Git(env.source).call("update-ref", "refs/pull/12/head", latest)
     invoke("open", "12", "--repo", "UI")
+    assert Git(path).call("config", "--local", "--get", "branch.pr/12.github-pr-owner-number") == "org#ui#12"
     assert Git(path).call("rev-parse", "HEAD") == latest
     assert "Offline process test" in invoke("list")
     assert "Dry run: 1" in invoke("clean", "--dry-run")
