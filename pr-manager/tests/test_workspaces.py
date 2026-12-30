@@ -22,6 +22,63 @@ def test_create_reuse_and_fast_forward(env):
     assert len(Git(env.repo).worktrees()) == 2
 
 
+def test_open_binds_managed_branch_to_github_pr(env):
+    primary_before = Git(env.repo).call("rev-parse", "HEAD")
+    path = env.open()
+    assert Git(path).call("config", "--local", "--get-all", "branch.pr/12.github-pr-owner-number") == "org#ui#12"
+    assert Git(env.repo).call("branch", "--show-current") == "main"
+    assert Git(env.repo).call("rev-parse", "HEAD") == primary_before
+
+
+@pytest.mark.parametrize("dirty", [False, True])
+def test_reopen_refreshes_pr_binding_without_losing_changes(env, dirty):
+    path = env.open()
+    key = "branch.pr/12.github-pr-owner-number"
+    Git(path).call("config", "--local", "--replace-all", key, "wrong#repo#99")
+    Git(path).call("config", "--local", "--add", key, "another#repo#98")
+    if dirty:
+        (path / "tracked.txt").write_text("valuable local changes")
+        Git(path).call("add", "tracked.txt")
+        (path / "untracked.txt").write_text("untracked local changes")
+    before = Git(path).call("status", "--porcelain")
+    assert env.open() == path
+    assert Git(path).call("config", "--local", "--get-all", key) == "org#ui#12"
+    assert Git(path).call("status", "--porcelain") == before
+    if dirty:
+        assert (path / "tracked.txt").read_text() == "valuable local changes"
+        assert (path / "untracked.txt").read_text() == "untracked local changes"
+
+
+@pytest.mark.parametrize("state", ["switched", "detached", "locked"])
+def test_binding_skips_switched_detached_or_locked_workspaces(env, state):
+    path = env.open()
+    key = "branch.pr/12.github-pr-owner-number"
+    Git(path).call("config", "--local", "--replace-all", key, "existing#metadata#99")
+    if state == "switched":
+        Git(path).call("checkout", "-b", "user-branch")
+        Git(path).call("config", "--local", "branch.user-branch.github-pr-owner-number", "user#pr#1")
+    elif state == "detached":
+        Git(path).call("checkout", "--detach")
+    else:
+        Git(env.repo).call("worktree", "lock", str(path))
+    assert env.open() == path
+    assert Git(path).call("config", "--local", "--get-all", key) == "existing#metadata#99"
+    if state == "switched":
+        assert Git(path).call("config", "--local", "--get", "branch.user-branch.github-pr-owner-number") == "user#pr#1"
+
+
+def test_binding_failure_warns_but_preserves_open(env, monkeypatch, capsys):
+    original = Git.call
+    def fail_config(self, *args):
+        if args[:3] == ("config", "--local", "--replace-all"):
+            raise ManagerError("Git config is locked")
+        return original(self, *args)
+    monkeypatch.setattr(Git, "call", fail_config)
+    assert env.open().exists()
+    output = capsys.readouterr().out
+    assert "Warning:" in output and "Git config is locked" in output
+
+
 @pytest.mark.parametrize("kind", ["modified", "staged", "untracked", "deleted"])
 def test_preserve_local_changes(env, kind):
     path = env.open()
@@ -141,6 +198,8 @@ def test_clean_removes_only_owned_resources(env, tmp_path):
     assert not path.exists()
     assert not Git(env.repo).ref_exists("refs/heads/pr/12")
     assert not Git(env.repo).ref_exists("refs/pr/12")
+    with pytest.raises(ManagerError):
+        Git(env.repo).call("config", "--local", "--get", "branch.pr/12.github-pr-owner-number")
     assert unrelated.exists() and env.repo.exists()
     assert Git(env.repo).ref_exists("refs/heads/unrelated")
 

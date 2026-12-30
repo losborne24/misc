@@ -14,6 +14,7 @@ from pr_manager.workspace import registry
 
 @pytest.fixture(autouse=True)
 def fake_github(monkeypatch):
+    monkeypatch.setattr("pr_manager.ide.focus_pr_view", lambda *args: None)
     monkeypatch.setattr("pr_manager.cli.require_command", lambda name: None)
     monkeypatch.setattr("pr_manager.github.metadata", lambda repo, number:
                         PullRequest(number, "PR title", "OPEN", "feature", "main"))

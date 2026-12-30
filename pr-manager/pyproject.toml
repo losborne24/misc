@@ -18,5 +18,8 @@ pr = "pr_manager.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+pr_manager = ["*.applescript"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
